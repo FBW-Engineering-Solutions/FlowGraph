@@ -293,6 +293,31 @@ def test_execution_uses_saved_public_input_and_returns_warning(definition_id, va
     assert "target.value" in response["warnings"][0]
 
 
+@pytest.mark.parametrize("saved", ["-1.5,0,2.5,3.75", "[-1.5, 0, 2.5, 3.75]", [-1.5, 0, 2.5, 3.75]])
+def test_execution_uses_saved_1d_array_parameter_for_published_input(saved):
+    workflow = _public_input_workflow("set-array-1d", saved)
+    workflow.require_node("input").parameters["name"] = "input-4"
+    workflow.sync_boundary_nodes(create_node_registry())
+    response = json.loads(execute_workflow_json(json.dumps(workflow_to_dict(workflow))))
+
+    expected = [-1.5, 0.0, 2.5, 3.75]
+    assert response["status"] == "ok", response.get("error")
+    assert response["nodes"]["inputs"]["target"]["value"] == expected
+    assert response["outputs"]["result"]["type"] == "ndarray"
+    assert response["outputs"]["result"]["shape"] == [len(expected)]
+    assert len(response["warnings"]) == 1
+    assert "Workflow input 'input-4' was not provided" in response["warnings"][0]
+
+
+@pytest.mark.parametrize("saved", ["1, nope", "[True, 1]", "[1e999]", "[[1], [2]]"])
+def test_execution_rejects_invalid_saved_1d_array_parameter(saved):
+    workflow = _public_input_workflow("set-array-1d", saved)
+    response = json.loads(execute_workflow_json(json.dumps(workflow_to_dict(workflow))))
+
+    assert response["status"] == "error"
+    assert "Missing required workflow inputs: value" in response["error"]["message"]
+
+
 def test_execution_rejects_missing_public_input_without_saved_parameter():
     registry = create_node_registry()
     workflow = WorkflowGraph(
