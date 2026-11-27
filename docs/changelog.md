@@ -7,6 +7,9 @@ and workspace path overrides. Desktop and Web clients are released separately.
 
 Changes and fixes:
 
+- Fix Select file rejecting typed `FilePath` values from configured or connected
+  parameters. It outputs the primary path as text and still rejects empty selections.
+
 - Fix Convert Mesh File Format when exporting a time-dependent mesh to a
   single-snapshot writer such as MeshIO. The selected snapshot is now written;
   All falls back to the last snapshot for these writers.

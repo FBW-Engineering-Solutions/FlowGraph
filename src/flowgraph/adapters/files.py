@@ -12,6 +12,7 @@ from flowgraph.application.workflow_core import (
     PortDefinition,
     PortDirection,
 )
+from flowgraph.domain.filepath import FilePath
 
 from .data_types import DIRECTORY, LIST_STR, STRING, ParameterKind
 
@@ -23,9 +24,12 @@ def _select_file(
 ) -> Mapping[str, Any]:
     """Output the configured local file path."""
     path = parameters.get("path", "")
+    if isinstance(path, FilePath):
+        # FilePath normalizes an empty string to Path("."); it is not a file selection.
+        path = "" if path.primary == Path(".") else str(path)
     if not isinstance(path, str):
         raise TypeError("The selected file path parameter must be text")
-    if len(path) == 0:
+    if not path:
         raise ValueError("Path can't be empty")
     return {"path": path}
 

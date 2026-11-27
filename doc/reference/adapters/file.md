@@ -22,9 +22,10 @@ and returns the path of the downloaded temporary file.
 
 ## Select file
 
-**Select file** outputs the configured local path without reading it. An empty path
-is invalid at execution time. The path can be connected to a reader such as **Read
-Mesh (Muscat)** or **Read Image (Pillow)**.
+**Select file** outputs the configured local path as text without reading it.
+A connected `FilePath` supplies its primary path. An empty selection is invalid
+at execution time. Connect the output to a reader such as **Read Mesh (Muscat)**
+or **Read Image (Pillow)**.
 
 ## Workspace File
 

@@ -15,8 +15,10 @@ from flowgraph.application.workflow_core import (
     PortDefinition,
     PortDirection,
     WorkflowEdge,
+    WorkflowExecutor,
     WorkflowGraph,
 )
+from flowgraph.application.workflow_execution import execute_workflow_json
 from flowgraph.application.workflow_io import (
     WorkflowPersistenceError,
     execute_workflow_file,
@@ -26,6 +28,7 @@ from flowgraph.application.workflow_io import (
     workflow_from_json,
     workflow_to_dict,
 )
+from flowgraph.domain.filepath import FilePath
 from flowgraph.resources import package_resource_path
 from tests.helpers import create_initial_workflow
 
@@ -290,6 +293,57 @@ def test_workflow_loader_resolves_testdata_paths_without_changing_json() -> None
     path = Path(restored.require_node("file-path").parameters["path"])
     assert path == Path(__file__).parents[1] / "src" / "flowgraph" / "testdata" / "FlowGraph.stl"
     assert payload["nodes"][0]["parameters"]["path"] == "{testdata}/FlowGraph.stl"
+
+
+def test_select_file_outputs_text_from_typed_parameter() -> None:
+    registry = create_node_registry()
+    path = "images/photo.jpg"
+    source = registry.create_instance("select-file", "source-file", parameters={"path": path})
+    assert isinstance(source.parameters["path"], FilePath)
+    source.parameters["path"].AddDependentFiles("images/metadata.json")
+
+    result = WorkflowExecutor(registry).run(WorkflowGraph([source]))
+
+    assert result.node_outputs["source-file"] == {"path": path}
+
+
+@pytest.mark.parametrize("connected", [False, True])
+def test_execute_select_file_workflow_json(connected: bool) -> None:
+    registry = create_node_registry()
+    path = "images/photo.jpg"
+    source = registry.create_instance(
+        "select-file", "source-file", parameters={"path": "fallback.jpg" if connected else path}
+    )
+    graph = WorkflowGraph([source])
+    if connected:
+        graph.add_node(SET_STRING.create_instance("text", parameters={"value": path}))
+        graph.add_edge(WorkflowEdge("text", "value", "source-file", "path"), registry)
+
+    result = json.loads(
+        execute_workflow_json(
+            json.dumps(workflow_to_dict(graph)),
+            registry=registry,
+            options={"session_id": "test-select-file", "from_scratch": True},
+        )
+    )
+
+    assert result["status"] == "ok", result.get("error")
+    assert result["nodes"]["outputs"]["source-file"] == {"path": path}
+
+
+@pytest.mark.parametrize(
+    ("value", "error_type", "message"),
+    [
+        ("", ValueError, "Path can't be empty"),
+        (FilePath(""), ValueError, "Path can't be empty"),
+        ({"path": "photo.jpg"}, TypeError, "The selected file path parameter must be text"),
+    ],
+)
+def test_select_file_rejects_empty_and_invalid_parameters(value, error_type, message) -> None:
+    definition = create_node_registry().require("select-file")
+
+    with pytest.raises(error_type, match=message):
+        definition.executor({}, {"path": value})
 
 
 def test_workflow_export_serializes_typed_file_parameters_as_paths(tmp_path: Path) -> None:
