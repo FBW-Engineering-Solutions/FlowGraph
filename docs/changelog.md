@@ -26,6 +26,9 @@ Changes and fixes:
 
 New functionalities and improvements:
 
+- Expose Include pattern and Exclude pattern on Read Directory Files as optional
+  Text inputs that override the saved regular expressions when connected.
+
 - Extract Vector Value also outputs the integer index used, preserving negative indices.
 
 - Add a connectable integer time-step index to Read Mesh (Muscat), defaulting to

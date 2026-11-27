@@ -115,6 +115,19 @@ def test_workspace_folder_catalog_exports_path_output() -> None:
     assert directory["data_type_label"] == "Path"
 
 
+def test_read_directory_files_catalog_exports_optional_text_filters() -> None:
+    reader = next(
+        node
+        for node in _nodes(workflow_web_catalog()["groups"])
+        if node["id"] == "read-directory-files"
+    )
+    assert {
+        port["name"]: port["data_type_id"]
+        for port in reader["ports"]
+        if port["direction"] == "input" and port["is_param"] and not port["required"]
+    } == {"path": "dirname", "include_pattern": "string", "exclude_pattern": "string"}
+
+
 def test_workflow_web_catalog_groups_sliders_under_input_scalars() -> None:
     groups = workflow_web_catalog()["groups"]
     inputs = next(group for group in groups if group["label"] == "Inputs")
