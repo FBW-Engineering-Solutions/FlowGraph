@@ -1,6 +1,7 @@
 """Workflow nodes backed by the Plaid external dataset library."""
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -13,6 +14,7 @@ from flowgraph.application.workflow_core import (
     PortDefinition,
     PortDirection,
 )
+from flowgraph.domain.filepath import FilePath
 from flowgraph.domain.mesh_document import MeshDocument
 
 from .data_types import ARRAY_1D, LIST_STR, MESH_DOCUMENT, ParameterKind
@@ -32,6 +34,9 @@ def _load_plaid_sample(
 ) -> Mapping[str, Any]:
     """Load a Plaid dataset, its metadata, and available split names from disk."""
     path = parameters.get("path", "")
+    if isinstance(path, FilePath):
+        # A blank path is normalized to Path(".") by FilePath.
+        path = "" if path.primary == Path(".") else str(path)
 
     if not isinstance(path, str) or not path:
         raise ValueError("The Plaid dataset path must be a non-empty string")

@@ -7,6 +7,9 @@ and workspace path overrides. Desktop and Web clients are released separately.
 
 Changes and fixes:
 
+- Fix Load Plaid Dataset rejecting a saved path exposed through a Workflow Input.
+  The loader now accepts both text paths and typed `FilePath` values.
+
 - Fix Select file rejecting typed `FilePath` values from configured or connected
   parameters. It outputs the primary path as text and still rejects empty selections.
 

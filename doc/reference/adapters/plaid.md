@@ -20,10 +20,13 @@ nodes that load or process Plaid data requires the package providing
 | **Extract Plaid time step** (`extract-plaid-time-step`) | Input `sample: PLAID_SAMPLE`; output `mesh: Mesh document` | `time=0.0` (optional port) |
 | **Extract Plaid info** (`extract-plaid-info`) | Input `infos: PLAID_INFO`; outputs `owner`, `license`, `data_production`, `data_description`, `num_samples`, `storage_backend` | None |
 
-The loader reads dataset and info metadata from disk. Sample extraction requires
-a non-empty split and non-negative sample number. Time-step extraction converts
-the selected Plaid tree through Muscat's CGNS bridge. Info outputs may be
-optional values depending on the dataset metadata.
+The loader reads dataset and info metadata from disk. Set **Path** to the dataset
+directory, or connect it to a **Workflow Input** to expose it publicly. If no
+public input value is supplied, the loader uses the saved **Path**.
+
+Sample extraction requires a non-empty split and non-negative sample number.
+Time-step extraction converts the selected Plaid tree through Muscat's CGNS
+bridge. Info outputs may be optional values depending on the dataset metadata.
 
 The dataset and extracted sample use distinct type IDs (`plaid-dataset` and
 `plaid-sample`). The loader's `splits` output lists available dataset keys in

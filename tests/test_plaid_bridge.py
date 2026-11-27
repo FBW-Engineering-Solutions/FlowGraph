@@ -15,6 +15,8 @@ from flowgraph.adapters.plaid_bridge import (
     LOAD_PLAID_DATASET,
 )
 from flowgraph.adapters.readers import LOAD_MUSCAT
+from flowgraph.adapters.workflow_interfaces import WORKFLOW_INPUT
+from flowgraph.application.workflow_cli import resolve_workflow_inputs
 from flowgraph.application.workflow_core import (
     DataType,
     NodeDefinition,
@@ -26,6 +28,7 @@ from flowgraph.application.workflow_core import (
     WorkflowExecutor,
     WorkflowGraph,
 )
+from flowgraph.domain.filepath import FilePath
 
 
 def test_plaid_node_exports_requested_typed_ports() -> None:
@@ -198,7 +201,8 @@ def test_extract_plaid_sample_uses_split_converter(times) -> None:
 
 
 @pytest.mark.parametrize("splits", [[], ["train", "test"]])
-def test_load_plaid_dataset_exposes_split_names(monkeypatch, splits) -> None:
+@pytest.mark.parametrize("public_input", [False, True], ids=["local-path", "public-path"])
+def test_load_plaid_dataset_exposes_split_names(monkeypatch, splits, public_input) -> None:
     datasets = dict.fromkeys(splits)
     converters = dict.fromkeys(splits)
     infos = object()
@@ -220,10 +224,29 @@ def test_load_plaid_dataset_exposes_split_names(monkeypatch, splits) -> None:
         SimpleNamespace(load_infos_from_disk=load_infos, init_from_disk=load_dataset),
     )
 
-    result = LOAD_PLAID_DATASET.executor({}, {"path": "/data/plaid"})
+    registry = NodeRegistry()
+    registry.register(LOAD_PLAID_DATASET)
+    graph = WorkflowGraph(
+        [LOAD_PLAID_DATASET.create_instance("loader", parameters={"path": "/data/plaid"})]
+    )
+    if public_input:
+        registry.register(WORKFLOW_INPUT)
+        graph.add_node(WORKFLOW_INPUT.create_instance("input", parameters={"name": "dataset_path"}))
+        graph.add_edge(WorkflowEdge("input", "value", "loader", "path"), registry)
+        graph.sync_boundary_nodes(registry)
+
+    initial_inputs = resolve_workflow_inputs(graph, {}, on_warning=lambda _: None)
+    run = WorkflowExecutor(registry).run(graph, initial_inputs=initial_inputs)
+    result = run.node_outputs["loader"]
 
     assert result == {"dataset": (datasets, converters), "infos": infos, "splits": splits}
     assert calls == [("infos", "/data/plaid"), ("dataset", "/data/plaid")]
+
+
+@pytest.mark.parametrize("path", ["", FilePath(""), None, 123])
+def test_load_plaid_dataset_rejects_invalid_path(path) -> None:
+    with pytest.raises(ValueError, match="The Plaid dataset path must be a non-empty string"):
+        LOAD_PLAID_DATASET.executor({}, {"path": path})
 
 
 @pytest.mark.parametrize(
