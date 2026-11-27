@@ -18,7 +18,7 @@ and returns the path of the downloaded temporary file.
 | **Workspace File** (`workspace-file`) | Optional inputs `workspace: Path` (also Text), `file name: Text`; output `path: Text` | `file name`: `""`. Connected inputs override the runtime workspace and selected relative file without changing the saved selection. |
 | **Workspace Folder** (`workspace-folder`) | Optional input `folder: Text` (also Path); output `path: Path` | `folder`: `"."`. Dropdown includes the workspace root and nested subfolders. Connected input overrides only this node without filesystem validation. |
 | **Download URL** (`download-url`) | Output `path: Text` | `url`: `""`; accepts only HTTP(S) URLs and downloads the response to a persistent system temporary file. |
-| **Read Directory Files** (`read-directory-files`) | Parameter/input `path: Path`; outputs `files: List Text`, `files_full_paths: List Text` | Local `include_pattern` and `exclude_pattern` regular expressions filter immediate regular files by filename. |
+| **Read Directory Files** (`read-directory-files`) | Optional inputs `path: Path`, `include_pattern: Text`, `exclude_pattern: Text`; outputs `files: List Text`, `files_full_paths: List Text` | Regular expressions filter immediate regular files by filename. |
 
 ## Select file
 
@@ -108,9 +108,10 @@ must identify an existing directory. **Workspace Folder** connects directly with
 conversion. Saved directory parameters remain JSON strings and are converted to
 paths for execution.
 
-The local `include_pattern` and `exclude_pattern` parameters each accept a
-regular expression. For example, to include CSV and text files except generated
-CSVs, configure:
+The `include_pattern` and `exclude_pattern` parameters each accept a regular
+expression. A connected Text input overrides its saved parameter; leaving the
+port disconnected uses the saved value. For example, to include CSV and text
+files except generated CSVs, configure:
 
 ```text
 include_pattern = \.(csv|txt)$

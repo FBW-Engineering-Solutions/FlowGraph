@@ -12,7 +12,7 @@ from Muscat.MeshTools.MeshCreationTools import CreateMeshOfTriangles
 from Muscat.TestData import GetTestDataPath
 
 from flowgraph.adapters import ADAPTERS
-from flowgraph.adapters.data_types import DIRECTORY, LIST_STR, TABLE_DOCUMENT
+from flowgraph.adapters.data_types import DIRECTORY, LIST_STR, STRING, TABLE_DOCUMENT
 from flowgraph.adapters.files import READ_DIRECTORY_FILES, DirectoryReadError
 from flowgraph.adapters.readers import (
     LOAD_MESHIO,
@@ -22,7 +22,7 @@ from flowgraph.adapters.readers import (
     MeshLoadError,
     TableReadError,
 )
-from flowgraph.adapters.simple_sources import SET_INT
+from flowgraph.adapters.simple_sources import SET_INT, SET_STRING
 from flowgraph.application.node_registry import create_node_registry
 from flowgraph.application.workflow_core import WorkflowEdge, WorkflowExecutor, WorkflowGraph
 from flowgraph.application.workflow_io import workflow_from_json, workflow_to_dict
@@ -348,15 +348,38 @@ def test_read_directory_files_rejects_invalid_pattern_rules(tmp_path: Path) -> N
         READ_DIRECTORY_FILES.executor({"path": tmp_path}, {"include_pattern": "["})
 
 
+def test_read_directory_files_connected_patterns_override_saved_filters(tmp_path: Path) -> None:
+    for filename in ("data.csv", "report.txt", "report.generated.csv", "image.png"):
+        (tmp_path / filename).touch()
+
+    registry = create_node_registry()
+    reader = READ_DIRECTORY_FILES.create_instance(
+        "reader",
+        parameters={"path": tmp_path, "include_pattern": r"\.png$", "exclude_pattern": "data"},
+    )
+    include = SET_STRING.create_instance("include", parameters={"value": r"\.csv$"})
+    exclude = SET_STRING.create_instance("exclude", parameters={"value": "generated"})
+    graph = WorkflowGraph([include, exclude, reader])
+    graph.add_edge(WorkflowEdge("include", "value", "reader", "include_pattern"), registry)
+    graph.add_edge(WorkflowEdge("exclude", "value", "reader", "exclude_pattern"), registry)
+    graph.export_output("files", "reader", "files", registry)
+
+    result = WorkflowExecutor(registry).run(graph)
+
+    assert result.node_outputs["reader"]["files"] == ["data.csv"]
+
+
 def test_read_directory_files_rejects_a_missing_directory(tmp_path: Path) -> None:
     with pytest.raises(DirectoryReadError, match="does not exist or is not a directory"):
         READ_DIRECTORY_FILES.executor({"path": tmp_path / "missing"}, {})
 
 
-def test_read_directory_files_is_registered_with_path_and_list_text_output() -> None:
+def test_read_directory_files_is_registered_with_path_and_pattern_inputs() -> None:
     assert ADAPTERS.require("read-directory-files") is READ_DIRECTORY_FILES
     assert [(port.name, port.data_type) for port in READ_DIRECTORY_FILES.inputs] == [
-        ("path", DIRECTORY)
+        ("path", DIRECTORY),
+        ("include_pattern", STRING),
+        ("exclude_pattern", STRING),
     ]
     assert READ_DIRECTORY_FILES.parameters[0].kind is DIRECTORY
     assert [(port.name, port.data_type) for port in READ_DIRECTORY_FILES.outputs] == [
@@ -368,9 +391,8 @@ def test_read_directory_files_is_registered_with_path_and_list_text_output() -> 
         "include_pattern",
         "exclude_pattern",
     ]
-    assert READ_DIRECTORY_FILES.parameters[0].port is True
-    assert READ_DIRECTORY_FILES.parameters[1].port is False
-    assert READ_DIRECTORY_FILES.parameters[2].port is False
+    assert all(parameter.port for parameter in READ_DIRECTORY_FILES.parameters)
+    assert all(not port.required for port in READ_DIRECTORY_FILES.inputs)
 
 
 def test_read_directory_path_parameter_round_trips(tmp_path: Path) -> None:

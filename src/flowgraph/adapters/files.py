@@ -236,8 +236,12 @@ def _read_directory_files(
     if not directory.is_dir():
         raise DirectoryReadError(f"Directory does not exist or is not a directory: {directory}")
 
-    include_pattern = _compile_filename_patterns(parameters.get("include_pattern", ""))
-    exclude_pattern = _compile_filename_patterns(parameters.get("exclude_pattern", ""))
+    include_pattern = _compile_filename_patterns(
+        inputs.get("include_pattern", parameters.get("include_pattern", ""))
+    )
+    exclude_pattern = _compile_filename_patterns(
+        inputs.get("exclude_pattern", parameters.get("exclude_pattern", ""))
+    )
     filenames = sorted(path.name for path in directory.iterdir() if path.is_file())
     filtered_filenames = [
         filename
@@ -285,7 +289,7 @@ READ_DIRECTORY_FILES = NodeDefinition(
             "Include pattern",
             "",
             r"\\.csv$",
-            port=False,
+            port=True,
         ),
         ParameterDefinition(
             "exclude_pattern",
@@ -293,7 +297,7 @@ READ_DIRECTORY_FILES = NodeDefinition(
             "Exclude pattern",
             "",
             "exclude-this",
-            port=False,
+            port=True,
         ),
     ),
 )
