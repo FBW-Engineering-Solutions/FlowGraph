@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, get_args
 
+from flowgraph.application.parameter_values import parse_float_list
 from flowgraph.application.workflow_core import WorkflowGraph, WorkflowPort
 
 
@@ -23,7 +24,12 @@ def saved_input_default(
         return None
     normalized = []
     for value, address in candidates:
-        if (
+        if port.data_type.id == "list[float]" and isinstance(value, (str, list)):
+            try:
+                value = parse_float_list(value)
+            except (TypeError, ValueError):
+                return None
+        elif (
             port.data_type.id == "VEC3D"
             and get_args(port.data_type.python_type) == (float,)
             and isinstance(value, list)

@@ -171,7 +171,8 @@ merely because they are connected to a Workflow Input node.
 Fallback values must satisfy the published input type, with registered value
 conversions applied where available. FilePath values retain their dependent
 files; float 3D vectors accept saved numeric components and normalize them to
-floats.
+floats. A **1D Array Input** can supply a saved default from a bracketed list
+or comma-separated numbers, such as `-1.5,0,2.5,3.75`.
 
 Warnings identify the input, chosen value, and source parameter address. Nested
 addresses include their parent node, for example `nested/target.value`. Public

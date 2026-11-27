@@ -7,6 +7,9 @@ and workspace path overrides. Desktop and Web clients are released separately.
 
 Changes and fixes:
 
+- Fix published Workflow Inputs connected to **1D Array Input** nodes ignoring
+  saved comma-separated or bracketed numbers. Integer entries normalize to floats.
+
 - Fix Load Plaid Dataset rejecting a saved path exposed through a Workflow Input.
   The loader now accepts both text paths and typed `FilePath` values.
 

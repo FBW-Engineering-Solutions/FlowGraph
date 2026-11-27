@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from flowgraph.application.parameter_values import parse_float_list
 from flowgraph.application.workflow_core import (
     ExecContext,
     NodeDefinition,
@@ -287,13 +288,7 @@ def _set_array_1d(
     _exec_context: ExecContext | None = None,
 ) -> Mapping[str, Any]:
     """Output a configured finite, read-only one-dimensional float array."""
-    value = _parse_list_parameter(parameters)
-    if any(isinstance(item, bool) or not isinstance(item, (int, float)) for item in value):
-        raise TypeError("The configured float list must contain only numbers")
-    normalized = [float(item) for item in value]
-    if any(not math.isfinite(item) for item in normalized):
-        raise ValueError("The configured float list must contain only finite numbers")
-    array = np.asarray(normalized, dtype=float)
+    array = np.asarray(parse_float_list(parameters.get("value", [])), dtype=float)
     array.setflags(write=False)
     return {"value": array}
 

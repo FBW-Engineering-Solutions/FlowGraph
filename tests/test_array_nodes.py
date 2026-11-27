@@ -120,11 +120,12 @@ def test_wrapped_field_keeps_list_default_and_direct_column_support():
     assert np.shares_memory(actual, values)
 
 
-def test_array_source_outputs_readonly_array_and_serializes_parameters(tmp_path):
+@pytest.mark.parametrize("saved", [[1, 2.5], "[1, 2.5]", "1,2.5"])
+def test_array_source_outputs_readonly_array_and_serializes_parameters(tmp_path, saved):
     registry = create_node_registry()
     assert registry.require("set-array-1d") is SET_ARRAY_1D
     assert registry.get("set-list[float]") is None
-    graph = WorkflowGraph([SET_ARRAY_1D.create_instance("source", parameters={"value": [1, 2.5]})])
+    graph = WorkflowGraph([SET_ARRAY_1D.create_instance("source", parameters={"value": saved})])
     path = tmp_path / "array-source.json"
     save_workflow(graph, path)
     result = WorkflowExecutor(registry).run(load_workflow(path, registry))
@@ -133,7 +134,7 @@ def test_array_source_outputs_readonly_array_and_serializes_parameters(tmp_path)
     np.testing.assert_array_equal(value, [1.0, 2.5])
     assert not value.flags.writeable
     assert SET_ARRAY_1D.id == "set-array-1d"
-    assert graph.require_node("source").parameters["value"] == [1, 2.5]
+    assert graph.require_node("source").parameters["value"] == saved
 
 
 @pytest.mark.parametrize(
