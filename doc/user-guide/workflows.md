@@ -101,6 +101,28 @@ than their inactive saved value. Nested workflows have separate connection lanes
 Values are decoded as JSON when possible, so `count=0` and `enabled=false`
 provide an integer and a boolean, while `message=hello` provides text.
 
+### Load inputs from JSON and chain workflows
+
+Use `--json-input FILE` with `run` or `inspect`. The file must contain a UTF-8
+JSON object keyed by published input name, such as `{"message": "hello"}`.
+`--json-output` writes the same structure, so it can be used directly:
+
+```bash
+flowgraph run prepare.json --json-output intermediate.json
+flowgraph inspect analyze.json --json-input intermediate.json
+flowgraph run analyze.json --json-input intermediate.json --json-output results.json
+```
+
+Every output name in the file must be a published input of the receiving
+workflow, and its value must satisfy that input's type. To supply inputs from
+multiple files, repeat `--json-input` in order: later files override earlier
+files, and `--input` overrides any file value regardless of flag order.
+
+JSON output is not a full serialization of runtime objects. For example,
+image and mesh summaries cannot be loaded back as images or meshes. To pass
+those artifacts between workflows, write them to disk and pass paths as text
+inputs to the receiving workflow.
+
 ### Omitted inputs and saved parameter values
 
 `flowgraph inspect workflow.json` shows each published input's resolved default
@@ -125,7 +147,8 @@ flowgraph inspect workflow.json --full --input message=hello
 ```
 
 Overrides are applied in memory before resolving saved defaults. Explicit input
-values take precedence and appear as `default: 'hello' (--input)` in the report.
+values (including those from `--json-input`) take precedence and appear as
+`default: 'hello' (--input)` in the report.
 Other inputs retain their resolved default, required, or conflict markers; you
 do not need to supply every required input just to inspect a workflow. Repeated
 assignments, unknown inputs/nodes/parameters, and incompatible explicit input
@@ -155,11 +178,12 @@ such as `0`, `false`, and an empty string count as provided defaults.
 
 The precedence is:
 
-1. An explicit `--input NAME=VALUE` always wins; no fallback warning is issued
-   for that input.
-2. Node parameter `--override NODE-ID.PARAMETER=VALUE` assignments are applied
+1. An explicit `--input NAME=VALUE` always wins.
+2. Otherwise, the last `--json-input` file that supplies the input wins. No
+   fallback warning is issued for values provided by either input option.
+3. Node parameter `--override NODE-ID.PARAMETER=VALUE` assignments are applied
    before omitted-input resolution, so they can change the fallback value.
-3. Otherwise, an omitted input uses a compatible saved parameter value from its
+4. An omitted input uses a compatible saved parameter value from its
    downstream target or directly exported parameter.
 
 If multiple downstream parameters supply saved values, they must agree after

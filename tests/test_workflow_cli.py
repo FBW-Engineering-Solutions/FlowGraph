@@ -14,7 +14,7 @@ from flowgraph.adapters.data_types import STRING
 from flowgraph.adapters.image_tools import READ_IMAGE, ROTATE_IMAGE
 from flowgraph.adapters.imagej import IMAGEJ_SCRIPT, IMAGEJ_SCRIPT_FILE
 from flowgraph.adapters.remote_files import DOWNLOAD_URL
-from flowgraph.adapters.simple_sources import SET_STRING
+from flowgraph.adapters.simple_sources import SET_STRING, SET_VEC3D
 from flowgraph.adapters.sinks import SHOW_IMAGE
 from flowgraph.adapters.user_code import USER_FUNCTION
 from flowgraph.adapters.workflow import RUN_WORKFLOW
@@ -42,11 +42,11 @@ from flowgraph.application.workflow_io import load_workflow, save_workflow
 from flowgraph.core_cli import main
 
 
-def _published_workflow() -> WorkflowGraph:
+def _published_workflow(input_name: str = "value") -> WorkflowGraph:
     registry = create_node_registry()
     workflow = WorkflowGraph(
         [
-            WORKFLOW_INPUT.create_instance("input", parameters={"name": "value"}),
+            WORKFLOW_INPUT.create_instance("input", parameters={"name": input_name}),
             WORKFLOW_OUTPUT.create_instance("output", parameters={"name": "result"}),
         ]
     )
@@ -194,6 +194,21 @@ def test_cli_assignment_parsers_decode_json_and_validate_shape() -> None:
         parse_inputs(["missing-separator"])
     with pytest.raises(WorkflowCliError, match="NODE-ID.PARAMETER=VALUE"):
         parse_overrides(["source=value"])
+
+
+def test_parse_inputs_merges_distinct_json_values(tmp_path: Path) -> None:
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    first.write_text('{"count": 2, "label": "42", "enabled": false}', encoding="utf-8")
+    second.write_text('{"count": 0, "data": {"items": [null, true]}}', encoding="utf-8")
+
+    assert parse_inputs(["extra=inline"], json_files=[first, second]) == {
+        "count": 0,
+        "label": "42",
+        "enabled": False,
+        "data": {"items": [None, True]},
+        "extra": "inline",
+    }
 
 
 def test_cli_inspection_lists_public_interface_and_directed_edges() -> None:
@@ -730,6 +745,85 @@ def test_cli_run_applies_parameter_override_and_writes_json(tmp_path: Path, caps
     )
     assert json.loads(output_path.read_text()) == {"result": "updated"}
     assert capsys.readouterr().out == ""
+
+
+def test_cli_chains_workflows_using_json_output(tmp_path: Path, capsys) -> None:
+    prepare = tmp_path / "prepare.json"
+    analyze = tmp_path / "analyze.json"
+    intermediate = tmp_path / "intermediate.json"
+    results = tmp_path / "results.json"
+    registry = create_node_registry()
+    source = SET_VEC3D.create_instance("vector", parameters={"x": 0.0, "y": 4.0, "z": 13.0})
+    output = WORKFLOW_OUTPUT.create_instance("output", parameters={"name": "my-vector"})
+    graph = WorkflowGraph([source, output])
+    graph.add_edge(WorkflowEdge("vector", "value", "output", "value"), registry)
+    graph.sync_boundary_nodes(registry)
+    save_workflow(graph, prepare)
+    save_workflow(_published_workflow("my-vector"), analyze)
+
+    assert main(["run", str(prepare), "--json-output", str(intermediate)]) == 0
+    assert json.loads(intermediate.read_text(encoding="utf-8")) == {"my-vector": [0.0, 4.0, 13.0]}
+    assert main(["inspect", str(analyze), "--json-input", str(intermediate)]) == 0
+    assert "default: <list: [0.0, 4.0, 13.0]>" in capsys.readouterr().out
+    assert (
+        main(
+            ["run", str(analyze), "--json-input", str(intermediate), "--json-output", str(results)]
+        )
+        == 0
+    )
+    assert json.loads(results.read_text(encoding="utf-8")) == {"result": [0.0, 4.0, 13.0]}
+    assert capsys.readouterr().err == ""
+
+
+def test_cli_json_input_precedence(tmp_path: Path, capsys) -> None:
+    workflow = tmp_path / "workflow.json"
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    save_workflow(_default_workflow(), workflow)
+    first.write_text('{"value": "first"}', encoding="utf-8")
+    second.write_text('{"value": "second"}', encoding="utf-8")
+    files = ["--json-input", str(first), "--json-input", str(second)]
+    override = ["--override", "target.value=parameter"]
+
+    assert main(["run", str(workflow), *files, *override]) == 0
+    output = capsys.readouterr()
+    assert output.out == "Outputs:\n  result: 'second'\n"
+    assert output.err == ""
+
+    assert main(["run", str(workflow), "-i", "value=inline", *files, *override]) == 0
+    output = capsys.readouterr()
+    assert output.out == "Outputs:\n  result: 'inline'\n"
+    assert output.err == ""
+
+    assert main(["run", str(workflow), *files, "-i", "value=one", "-i", "value=two"]) == 2
+    assert "provided more than once" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", ["run", "inspect"])
+@pytest.mark.parametrize(
+    ("contents", "message"),
+    [
+        (None, "Could not read JSON input"),
+        ("{", "Could not read JSON input"),
+        ("[]", "must contain a JSON object"),
+        ('{"unknown": "text"}', "Unknown workflow inputs"),
+        ('{"value": 42}', "expected Text, got int"),
+    ],
+)
+def test_cli_reports_invalid_json_input(tmp_path: Path, capsys, command, contents, message) -> None:
+    workflow = tmp_path / "workflow.json"
+    inputs = tmp_path / "inputs.json"
+    save_workflow(_default_workflow(), workflow)
+    if contents is not None:
+        inputs.write_text(contents, encoding="utf-8")
+
+    assert main([command, str(workflow), "--json-input", str(inputs)]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert message in output.err
+    assert "Traceback" not in output.err
+    if contents in (None, "{", "[]"):
+        assert str(inputs) in output.err
 
 
 def test_cli_run_reports_missing_inputs_without_traceback(tmp_path: Path, capsys) -> None:

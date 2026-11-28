@@ -53,6 +53,17 @@ for the file format, path rules, dependencies and restart requirements.
 Use `--input` or its short form `-i` for each published workflow input; repeat
 the option to provide multiple inputs.
 
+Use `--json-input FILE` with `run` or `inspect` to load a JSON object keyed by
+published input name. This lets you pass one workflow's outputs to the next
+when the published names and types match:
+
+```bash
+uv run flowgraph run prepare.json --json-output intermediate.json
+uv run flowgraph run analyze.json --json-input intermediate.json
+```
+
+Later input files override earlier ones; `--input` overrides any file value.
+
 Add `--verbose` (or `-v`) to `run` for execution states and live, bounded node
 output-port summaries on stderr, matching `serve` diagnostics. Node stdout/stderr
 remain visible and Python console output is line-buffered in verbose mode.

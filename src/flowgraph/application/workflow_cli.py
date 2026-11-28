@@ -46,14 +46,28 @@ def parse_assignment(value: str, *, option: str) -> tuple[str, Any]:
     return name, parsed
 
 
-def parse_inputs(assignments: Sequence[str]) -> dict[str, Any]:
-    """Parse workflow input assignments and reject duplicate names."""
+def parse_inputs(
+    assignments: Sequence[str], *, json_files: Sequence[str | Path] = ()
+) -> dict[str, Any]:
+    """Merge JSON input files in order, then apply unique inline assignments."""
     result: dict[str, Any] = {}
+    for filename in json_files:
+        path = Path(filename).expanduser()
+        try:
+            values = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError) as error:
+            raise WorkflowCliError(f"Could not read JSON input from '{path}': {error}") from error
+        if not isinstance(values, dict):
+            raise WorkflowCliError(f"JSON input file '{path}' must contain a JSON object")
+        result.update(values)
+
+    inline: dict[str, Any] = {}
     for assignment in assignments:
         name, value = parse_assignment(assignment, option="--input")
-        if name in result:
+        if name in inline:
             raise WorkflowCliError(f"Workflow input {name!r} was provided more than once")
-        result[name] = value
+        inline[name] = value
+    result.update(inline)
     return result
 
 

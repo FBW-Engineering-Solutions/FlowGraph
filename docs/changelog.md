@@ -1,3 +1,10 @@
+New in Next:
+************
+
+- Add repeatable `--json-input FILE` to `flowgraph run` and `flowgraph inspect`.
+  Reuse one workflow's `--json-output` as another workflow's published inputs.
+  Later files override earlier ones; inline `--input` values take precedence.
+
 New in version 0.1.10:
 **********************
 **********************

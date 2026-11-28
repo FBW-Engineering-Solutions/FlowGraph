@@ -84,10 +84,13 @@ flowgraph run workflow.json --input name=value
 flowgraph run workflow.json -i name=value
 flowgraph run workflow.json --override node-id.parameter=value
 flowgraph run workflow.json --json-output results.json
+flowgraph run next-workflow.json --json-input results.json
 ```
 
 `-i` is an alias for `--input`; either option can be repeated for multiple
-published inputs.
+published inputs. Both `run` and `inspect` accept repeatable `--json-input FILE`
+options. The CLI merges files in order and applies inline assignments last,
+then validates the resulting values against the published workflow inputs.
 
 `execute_cli_workflow()` applies node parameter overrides before resolving public
 inputs. Explicit input assignments take precedence. For omitted inputs,
