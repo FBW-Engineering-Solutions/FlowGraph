@@ -57,6 +57,14 @@ def build_parser() -> argparse.ArgumentParser:
             help="set a published workflow input; JSON values are decoded when possible",
         )
         command_parser.add_argument(
+            "--json-input",
+            action="append",
+            default=[],
+            type=Path,
+            metavar="FILE",
+            help="load published inputs in --json-output format (repeatable; --input wins)",
+        )
+        command_parser.add_argument(
             "--override",
             action="append",
             default=[],
@@ -172,7 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 inspect_workflow(
                     args.workflow,
                     full=args.full,
-                    inputs=parse_inputs(args.input),
+                    inputs=parse_inputs(args.input, json_files=args.json_input),
                     overrides=parse_overrides(args.override),
                     plugins=args.plugin,
                 )
@@ -180,7 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             workflow, result = execute_cli_workflow(
                 args.workflow,
-                inputs=parse_inputs(args.input),
+                inputs=parse_inputs(args.input, json_files=args.json_input),
                 overrides=parse_overrides(args.override),
                 plugins=args.plugin,
                 verbose=args.verbose,
