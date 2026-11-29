@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping
+from os import sep
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
@@ -22,7 +23,7 @@ def _select_file(
     parameters: Mapping[str, Any],
     _exec_context: ExecContext | None = None,
 ) -> Mapping[str, Any]:
-    """Output the configured path, rendering typed paths with forward slashes."""
+    """Output the selected path as text with forward-slash separators."""
     path = parameters.get("path", "")
     if isinstance(path, FilePath):
         primary = path.primary
@@ -32,7 +33,8 @@ def _select_file(
         raise TypeError("The selected file path parameter must be text")
     if not path:
         raise ValueError("Path can't be empty")
-    return {"path": path}
+    # Saved workflows load file parameters as text, including native Windows separators.
+    return {"path": path.replace(sep, "/") if sep != "/" else path}
 
 
 SELECT_FILE = NodeDefinition(

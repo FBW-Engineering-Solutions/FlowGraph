@@ -23,10 +23,10 @@ and returns the path of the downloaded temporary file.
 ## Select file
 
 **Select file** outputs the configured local path as text without reading it.
-For a configured or connected `FilePath`, it outputs only the primary path,
-using forward-slash separators even on Windows. An empty selection is invalid
-at execution time. Connect the output to a reader such as **Read Mesh (Muscat)**
-or **Read Image (Pillow)**.
+For a configured or connected `FilePath`, it outputs only the primary path.
+On Windows, it uses forward-slash separators even when the path was loaded as
+text from workflow JSON. An empty selection is invalid at execution time.
+Connect the output to a reader such as **Read Mesh (Muscat)** or **Read Image (Pillow)**.
 
 ## Workspace File
 

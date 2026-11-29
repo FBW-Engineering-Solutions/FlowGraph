@@ -23,8 +23,8 @@ Changes and fixes:
   The loader now accepts both text paths and typed `FilePath` values.
 
 - Fix **Select file** rejecting typed `FilePath` values from configured or connected
-  parameters. It outputs the primary path as text, uses forward slashes for typed
-  Windows paths, and still rejects empty selections.
+  parameters. It outputs the primary path as text and still rejects empty selections.
+  On Windows it uses forward slashes, including for paths loaded from workflow JSON.
 
 New in version 0.1.10:
 **********************

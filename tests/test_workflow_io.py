@@ -3,6 +3,7 @@ from pathlib import Path, PureWindowsPath
 
 import pytest
 
+from flowgraph.adapters import files as file_adapters
 from flowgraph.adapters.simple_sources import SET_STRING
 from flowgraph.adapters.user_code import USER_FUNCTION
 from flowgraph.adapters.workflow import BATCH_WORKFLOW, RUN_WORKFLOW
@@ -348,6 +349,26 @@ def test_execute_select_file_workflow_json(connected: bool) -> None:
 
     assert result["status"] == "ok", result.get("error")
     assert result["nodes"]["outputs"]["source-file"] == {"path": path}
+
+
+@pytest.mark.parametrize(
+    ("separator", "expected"),
+    [("\\", "images/photo.jpg"), ("/", r"images\photo.jpg")],
+    ids=["windows", "posix"],
+)
+def test_execute_select_file_workflow_json_with_backslash(
+    separator: str, expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(file_adapters, "sep", separator)
+    registry = create_node_registry()
+    source = registry.create_instance("select-file", "source-file")
+    payload = workflow_to_dict(WorkflowGraph([source]))
+    payload["nodes"][0]["parameters"]["path"] = r"images\photo.jpg"
+
+    result = json.loads(execute_workflow_json(json.dumps(payload), registry=registry))
+
+    assert result["status"] == "ok", result.get("error")
+    assert result["nodes"]["outputs"]["source-file"] == {"path": expected}
 
 
 @pytest.mark.parametrize(
