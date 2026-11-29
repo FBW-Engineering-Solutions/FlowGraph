@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -65,6 +66,13 @@ def test_release_notes_document_019_workflow_migration() -> None:
         assert text in current
     assert "`workspace-file`" not in previous
     assert "`workspace-folder`" not in previous
+
+
+def test_release_changelog_starts_with_current_version() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    changelog = (ROOT / "docs/changelog.md").read_text(encoding="utf-8")
+    heading = next(line for line in changelog.splitlines() if line.startswith("New in version "))
+    assert heading == f"New in version {project['version']}:"
 
 
 def test_workspace_override_notes_are_in_0110_release() -> None:
