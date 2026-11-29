@@ -22,11 +22,12 @@ def _select_file(
     parameters: Mapping[str, Any],
     _exec_context: ExecContext | None = None,
 ) -> Mapping[str, Any]:
-    """Output the configured local file path."""
+    """Output the configured path, rendering typed paths with forward slashes."""
     path = parameters.get("path", "")
     if isinstance(path, FilePath):
+        primary = path.primary
         # FilePath normalizes an empty string to Path("."); it is not a file selection.
-        path = "" if path.primary == Path(".") else str(path)
+        path = "" if primary == Path(".") else primary.as_posix()
     if not isinstance(path, str):
         raise TypeError("The selected file path parameter must be text")
     if not path:

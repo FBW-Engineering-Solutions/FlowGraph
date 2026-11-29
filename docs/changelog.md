@@ -5,6 +5,8 @@ New in Next:
   Reuse one workflow's `--json-output` as another workflow's published inputs.
   Later files override earlier ones; inline `--input` values take precedence.
 
+- Use forward slashes in **Select file** text outputs from typed file paths on Windows.
+
 New in version 0.1.10:
 **********************
 **********************

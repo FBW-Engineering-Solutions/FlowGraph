@@ -1,5 +1,5 @@
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -305,6 +305,25 @@ def test_select_file_outputs_text_from_typed_parameter() -> None:
     result = WorkflowExecutor(registry).run(WorkflowGraph([source]))
 
     assert result.node_outputs["source-file"] == {"path": path}
+
+
+@pytest.mark.parametrize(
+    ("windows_path", "expected"),
+    [
+        (PureWindowsPath(r"images\photo.jpg"), "images/photo.jpg"),
+        (PureWindowsPath(r"C:\images\photo.jpg"), "C:/images/photo.jpg"),
+        (PureWindowsPath(r"\\server\share\photo.jpg"), "//server/share/photo.jpg"),
+    ],
+)
+def test_select_file_outputs_forward_slashes_for_windows_paths(
+    windows_path: PureWindowsPath, expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    definition = create_node_registry().require("select-file")
+    selection = FilePath("photo.jpg")
+    # Model the primary path created on Windows even when running on another host.
+    monkeypatch.setattr(selection, "files", [windows_path])
+
+    assert definition.executor({}, {"path": selection}) == {"path": expected}
 
 
 @pytest.mark.parametrize("connected", [False, True])

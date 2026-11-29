@@ -23,7 +23,8 @@ and returns the path of the downloaded temporary file.
 ## Select file
 
 **Select file** outputs the configured local path as text without reading it.
-A connected `FilePath` supplies its primary path. An empty selection is invalid
+For a configured or connected `FilePath`, it outputs only the primary path,
+using forward-slash separators even on Windows. An empty selection is invalid
 at execution time. Connect the output to a reader such as **Read Mesh (Muscat)**
 or **Read Image (Pillow)**.
 
