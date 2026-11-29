@@ -1,11 +1,30 @@
-New in Next:
-************
+New in version 0.1.11:
+**********************
+**********************
+
+FlowGraph Core 0.1.11 adds headless workflow chaining and improves workflow
+input handling. Desktop and Web clients are released separately.
+
+New functionalities and improvements:
 
 - Add repeatable `--json-input FILE` to `flowgraph run` and `flowgraph inspect`.
   Reuse one workflow's `--json-output` as another workflow's published inputs.
   Later files override earlier ones; inline `--input` values take precedence.
 
-- Use forward slashes in **Select file** text outputs from typed file paths on Windows.
+- Expose **Include pattern** and **Exclude pattern** on **Read Directory Files**
+  as optional Text inputs that override the saved regular expressions when connected.
+
+Changes and fixes:
+
+- Fix published Workflow Inputs connected to **1D Array Input** nodes ignoring
+  saved comma-separated or bracketed numbers. Integer entries normalize to floats.
+
+- Fix **Load Plaid Dataset** rejecting a saved path exposed through a Workflow Input.
+  The loader now accepts both text paths and typed `FilePath` values.
+
+- Fix **Select file** rejecting typed `FilePath` values from configured or connected
+  parameters. It outputs the primary path as text, uses forward slashes for typed
+  Windows paths, and still rejects empty selections.
 
 New in version 0.1.10:
 **********************
@@ -15,15 +34,6 @@ FlowGraph Core 0.1.10 is an alpha release focused on time-dependent mesh I/O
 and workspace path overrides. Desktop and Web clients are released separately.
 
 Changes and fixes:
-
-- Fix published Workflow Inputs connected to **1D Array Input** nodes ignoring
-  saved comma-separated or bracketed numbers. Integer entries normalize to floats.
-
-- Fix Load Plaid Dataset rejecting a saved path exposed through a Workflow Input.
-  The loader now accepts both text paths and typed `FilePath` values.
-
-- Fix Select file rejecting typed `FilePath` values from configured or connected
-  parameters. It outputs the primary path as text and still rejects empty selections.
 
 - Fix Convert Mesh File Format when exporting a time-dependent mesh to a
   single-snapshot writer such as MeshIO. The selected snapshot is now written;
@@ -37,9 +47,6 @@ Changes and fixes:
   exist. Retain validation for selector-only paths and legacy absolute references.
 
 New functionalities and improvements:
-
-- Expose Include pattern and Exclude pattern on Read Directory Files as optional
-  Text inputs that override the saved regular expressions when connected.
 
 - Extract Vector Value also outputs the integer index used, preserving negative indices.
 
